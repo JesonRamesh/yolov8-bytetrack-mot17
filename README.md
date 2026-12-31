@@ -7,7 +7,7 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.x-orange)](https://pytorch.org)
 [![YOLOv8](https://img.shields.io/badge/Detector-YOLOv8x-green)](https://github.com/ultralytics/ultralytics)
 [![MOT17](https://img.shields.io/badge/Benchmark-MOT17-yellow)](https://motchallenge.net)
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/<your-handle>/yolov8-bytetrack-mot17/blob/main/notebook.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/JesonRamesh/yolov8-bytetrack-mot17/blob/main/notebook.ipynb)
 
 ---
 
@@ -77,23 +77,24 @@ An end-to-end **multi-object pedestrian tracking** pipeline evaluated on the MOT
 
 | Sequence | HOTA↑ | DetA↑ | AssA↑ | MOTA↑ | IDF1↑ | Recall↑ | Prec↑ | IDSW↓ |
 |:---------|------:|------:|------:|------:|------:|--------:|------:|------:|
-| MOT17-02-SDP | 31.7 | 17.5 | 42.1 | 19.5 | 25.7 | 20.2 | 97.0 | 22 |
-| MOT17-04-SDP | 38.7 | 21.4 | 51.2 | 22.3 | 34.7 | 24.1 | 93.2 | 15 |
-| MOT17-05-SDP | 63.9 | 44.7 | 46.3 | 52.0 | 61.7 | 60.7 | 88.7 | 70 |
-| MOT17-09-SDP | 61.0 | 56.9 | 41.0 | 65.8 | 58.2 | 70.8 | 94.2 | 36 |
-| MOT17-13-SDP | 37.1 | 19.2 | 46.6 | 21.9 | 32.3 | 23.7 | 94.4 | 39 |
-| **Combined** | **41.4** | **24.3** | **47.8** | **26.5** | **37.2** | **28.8** | **93.2** | **182** |
+| MOT17-02-SDP | 27.1 | 17.5 | 42.1 | 19.5 | 25.7 | 20.2 | 97.0 | 22 |
+| MOT17-04-SDP | 33.1 | 21.4 | 51.2 | 22.3 | 34.7 | 24.1 | 93.2 | 15 |
+| MOT17-05-SDP | 45.4 | 44.7 | 46.3 | 52.0 | 61.7 | 60.7 | 88.7 | 70 |
+| MOT17-09-SDP | 48.1 | 56.9 | 41.0 | 65.8 | 58.2 | 70.8 | 94.2 | 36 |
+| MOT17-13-SDP | 29.9 | 19.2 | 46.6 | 21.9 | 32.3 | 23.7 | 94.4 | 39 |
+| **Combined** | **34.0** | **24.3** | **47.8** | **26.5** | **37.2** | **28.8** | **93.2** | **182** |
 
 ### Comparison to paper baselines
 
 | Method | Detector | HOTA↑ | MOTA↑ | IDF1↑ | Notes |
 |:-------|:---------|------:|------:|------:|:------|
-| ByteTrack (ECCV 2022) | YOLOX-X 800px | 63.1 | 78.5 | 73.4 | Full train, fine-tuned on MOT17 |
-| OC-SORT (2023) | YOLOX-X 800px | 63.9 | 78.0 | 77.5 | Full train |
-| BoT-SORT (2022) | YOLOX-X 800px | 65.0 | 78.5 | 76.9 | Full train |
-| **Ours** | YOLOv8x 640px | **41.4** | **26.5** | **37.2** | 5-seq subset, zero-shot COCO |
+| ByteTrack (ECCV 2022) | YOLOX-X | 63.1 | 80.3 | 77.3 | MOT17 test set, fine-tuned detector |
+| OC-SORT (2023) | YOLOX-X | 63.2 | 78.0 | 77.5 | MOT17 test set, fine-tuned detector |
+| **Ours** | YOLOv8x 640px | **34.0** | **26.5** | **37.2** | 5 train sequences, zero-shot COCO |
 
-**Why the gap exists:** The DetA/AssA decomposition tells the story precisely. AssA = 47.8 is competitive — the ByteTrack association logic works. DetA = 24.3 is where performance is lost. The detector misses ~75% of pedestrians on the dense sequences because it was trained on COCO (average ~3 people/image) and is evaluated on MOT17-04 (average ~80 people/frame). Fine-tuning YOLOv8x on MOT17 half-train would recover this gap almost entirely.
+> Not a like-for-like comparison: published results use the MOT17 test set and a detector fine-tuned on pedestrian data.
+
+**Why the gap exists:** The DetA/AssA decomposition tells the story precisely. Association (AssA = 47.8) holds up much better than detection (DetA = 24.3), so most of the loss is missed people. The dense sequences are the hardest: MOT17-04 averages 45 labelled people per frame, and only 24% are recovered. Fine-tuning YOLOv8x on MOT17 half-train is the next step to test.
 
 ---
 
@@ -101,11 +102,11 @@ An end-to-end **multi-object pedestrian tracking** pipeline evaluated on the MOT
 
 ### 1. Crowd density (MOT17-02, MOT17-04, MOT17-13)
 
-Recall of 20–24% on these sequences means the detector fires on roughly 1 in 4–5 pedestrians. Precision stays above 93%, so the detections that do fire are correct — the problem is purely missed detections on occluded and overlapping pedestrians.
+Recall of 20–24% on these sequences is measured on the final tracks, so it combines detector misses with boxes the tracker discards. Precision stays above 93%, so the boxes that survive are mostly correct.
 
-**Root cause:** YOLOv8x uses non-maximum suppression with IoU threshold 0.45. When pedestrians overlap by more than 55%, one is suppressed. MOT17-04 has scenes where this eliminates entire rows of people.
+**Root cause:** two effects. The zero-shot detector, cut off at 0.35 confidence, returned 39,865 boxes for 90,022 labelled people. The tracker then kept about 70% of those boxes (28,136 track rows), because a new track needs a score of at least 0.7. The 0.35 cut-off also means `TRACK_LOW_THRESH = 0.1` never takes effect.
 
-**Fix:** Fine-tune on MOT17 half-train (the standard approach in the literature). Alternatively, use a crowd-specific detector such as CrowdDet or disable NMS and use soft-NMS instead.
+**Fix:** Lower `CONF_THRESH` to 0.1 so the second association pass receives low-confidence boxes, then fine-tune on MOT17 half-train. Alternatively, use a crowd-specific detector such as CrowdDet or disable NMS and use soft-NMS instead.
 
 ### 2. ID inflation on sparse sequences (MOT17-09)
 
@@ -117,7 +118,7 @@ The pipeline spawned 54 track IDs against 26 ground truth IDs — a 2× inflatio
 
 ### 3. ID switches on moving camera (MOT17-05, MOT17-13)
 
-70 and 39 ID switches respectively vs 15–22 on static sequences. IDF1 drops disproportionately relative to MOTA on these sequences.
+70 and 39 ID switches respectively vs 15–36 on static sequences. IDF1 drops disproportionately relative to MOTA on these sequences.
 
 **Root cause:** The Kalman filter assumes constant velocity in image coordinates. Camera motion adds a global offset to all predicted positions, making IoU-based matching fail even when the tracker correctly predicts the pedestrian's world-space motion.
 
@@ -127,22 +128,17 @@ The pipeline spawned 54 track IDs against 26 ground truth IDs — a 2× inflatio
 
 Inter-frame displacement is larger relative to bounding box size at 14fps than at 30fps. IoU-based matching degrades because the predicted and actual boxes overlap less.
 
-**Fix:** Scale the Kalman process noise with `1/fps` — faster motion uncertainty at lower frame rates. `track_buffer` should also scale: `buffer = int(fps * 2)` rather than a fixed 30 frames.
+**Fix:** Scale the Kalman process noise with `1/fps` — faster motion uncertainty at lower frame rates. `track.py` already sets `track_buffer` to one second of frames (`int(fps)`); two seconds is worth testing.
 
 ---
 
-## Edge Deployment Considerations
+## Edge Deployment Ideas (not yet tested)
 
-| Change | Rationale | Expected gain |
-|:-------|:----------|:-------------|
-| Quantise YOLOv8x to INT8 via TensorRT | 3–4× throughput on Jetson, <1% AP loss | ~45 → ~180 FPS |
-| Switch to YOLOv8n or YOLOv8s backbone | 10× fewer parameters, edge-deployable | ~180 → ~400 FPS at lower AP |
-| Reduce input resolution to 480px | ~40% faster inference | Acceptable for near-field pedestrians |
-| Replace scipy Hungarian with C++ lap | Eliminates Python overhead in association | ~5ms → ~0.5ms per frame |
-| CMC via sparse optical flow | Handles camera motion on mobile platforms | +2–3 IDF1 |
-| Background subtraction pre-filter | Skip detector on static regions | ~2× speedup on sparse scenes |
+- INT8 quantisation through TensorRT
+- A smaller backbone (YOLOv8n or YOLOv8s) or 480px input
+- Camera motion compensation for moving platforms
 
-Target for Jetson AGX Orin: YOLOv8s INT8 at 480px + ByteTrack C++ → estimated ~60 FPS real-time, suitable for queue analytics and retail footfall applications.
+Measured latency for FP16, ONNX and INT8 on a T4 is in the companion repo, [yolov8-inference-optimisation](https://github.com/JesonRamesh/yolov8-inference-optimisation).
 
 ---
 
@@ -159,7 +155,7 @@ Target for Jetson AGX Orin: YOLOv8s INT8 at 480px + ByteTrack C++ → estimated 
 ### Local / command line
 
 ```bash
-git clone https://github.com/<your-handle>/yolov8-bytetrack-mot17
+git clone https://github.com/JesonRamesh/yolov8-bytetrack-mot17
 cd yolov8-bytetrack-mot17
 
 # Install dependencies

@@ -17,8 +17,8 @@ TRACKEVAL_DIR = Path("/content/TrackEval")
 
 # ── Sequences ─────────────────────────────────────────────────────────────
 # 5-sequence subset covering diverse scenarios on T4 (~12 min total).
-# Static camera: MOT17-02 (low density), MOT17-04 (high density), MOT17-09 (medium)
-# Moving camera: MOT17-05 (low fps, 14Hz), MOT17-13 (indoor)
+# Static camera: MOT17-02 (31 people/frame), MOT17-04 (45), MOT17-09 (10)
+# Moving camera: MOT17-05 (8, low fps 14Hz), MOT17-13 (16)
 SEQUENCES = [
     "MOT17-02-SDP",
     "MOT17-04-SDP",

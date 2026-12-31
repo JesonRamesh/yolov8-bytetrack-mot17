@@ -125,7 +125,7 @@ def run_trackeval() -> dict:
 
 # Maps display name → (trackeval sub-dict, key)
 METRIC_MAP = {
-    "HOTA":      ("HOTA",     "HOTA(0)"),
+    "HOTA":      ("HOTA",     "HOTA"),
     "DetA":      ("HOTA",     "DetA"),
     "AssA":      ("HOTA",     "AssA"),
     "MOTA":      ("CLEAR",    "MOTA"),
@@ -173,8 +173,8 @@ def display_results(results: dict):
 
     print("─" * (25 + 11 * len(main_metrics)))
     print()
-    print("Reference (ByteTrack paper, MOT17 train, YOLOX-X fine-tuned):")
-    print("  HOTA: 63.1   MOTA: 78.5   IDF1: 73.4")
+    print("Reference (ByteTrack paper, MOT17 test set, YOLOX-X fine-tuned):")
+    print("  HOTA: 63.1   MOTA: 80.3   IDF1: 77.3")
     print()
     print("Note: gap vs paper is detector-side (DetA). AssA is competitive.")
     print("  Fine-tuning YOLOv8x on MOT17 half-train recovers most of the gap.")
